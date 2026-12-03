@@ -10,6 +10,9 @@ import camminiImage from '../assets/photos/cammino2026/settembre-1.jpg';
 import ecocampImage from '../assets/photos/ecocamp2025/IMG_8994.jpg';
 
 const PROVINCES = ['VI', 'TV', 'VE', 'BL', 'PD', 'VR', 'RO'];
+// VCI nasce nel 2020, durante la pandemia; il primo cammino documentato è del 2022.
+const FOUNDING_YEAR = 2020;
+
 const PLACES = [
   'Bassano del Grappa', 'Valbrenta', 'Feltre', 'Belluno', 'Colli Euganei', 'Alta Via dei Berici',
   'Laguna di Venezia', 'Delta del Po', 'Altopiano di Asiago', 'Trieste',
@@ -39,7 +42,7 @@ export const Home: React.FC = () => {
         <div className="flex-[1_1_480px] min-w-0">
           <Eyebrow className="rise inline-flex items-center gap-2 mb-6">
             <span className="ping w-2 h-2 rounded-full bg-vci-amber" aria-hidden="true" />
-            In cammino nel Veneto dal {firstYear}
+            In cammino nel Veneto dal {FOUNDING_YEAR}
           </Eyebrow>
           <h1 className="rise font-display font-bold text-[clamp(44px,6vw,76px)] leading-none" style={{ animationDelay: '.1s' }}>
             Camminiamo per conoscere, <span className="text-vci-amberText">incontrare</span> e unire persone e territori.
