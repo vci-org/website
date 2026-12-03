@@ -103,10 +103,17 @@ export const PROJECTS: Project[] = [
   {
     id: 'cammino-invernale-2027',
     title: 'Cammino invernale 2027',
-    description: 'Un nuovo cammino di 3-4 giorni, probabilmente nella prima settimana di gennaio 2027.',
-    fullDescription: 'Stiamo preparando un cammino invernale di 3-4 giorni, probabilmente nella prima settimana di gennaio 2027. Date, percorso e modalità di partecipazione sono ancora da definire: condivideremo i dettagli appena disponibili.',
+    description: 'Dal 2 al 5 gennaio, da Montegalda a Tonezza del Cimone: quattro giorni a piedi passando per Vicenza e Marano Vicentino.',
+    fullDescription: 'Dal 2 al 5 gennaio 2027 camminiamo da Montegalda a Tonezza del Cimone, lungo il Bacchiglione, attraverso Vicenza e l\'Alto Vicentino, fino alla salita verso Tonezza. Ogni giornata comincia al mattino con la partenza a piedi e si chiude con l\'incontro con una realtà del territorio e una cena comunitaria. Dormiamo presso associazioni e parrocchie che ci accolgono lungo il percorso. Non è obbligatorio partecipare a tutti i giorni: puoi unirti anche solo ad alcune tappe.\n\nQuota indicativa: da 20 a 30 euro al giorno, da definire in base al numero di presenze. Iscrizioni aperte fino al 28 dicembre.',
     imageUrl: camminoWinterCover,
-    status: 'future'
+    status: 'future',
+    content: [
+      { type: 'text', value: '2 gennaio · Montegalda – Vicenza · 21,6 km\nDal castello di Montegalda verso la città, seguendo il corso del Bacchiglione.' },
+      { type: 'text', value: '3 gennaio · Vicenza – Marano Vicentino · 25,5 km\nLa tappa più lunga, in pianura verso l\'Alto Vicentino.' },
+      { type: 'text', value: '4 gennaio · Marano Vicentino – Velo d\'Astico\nVerso le prime montagne, con notte a Meda di Velo d\'Astico. Chilometri in definizione.' },
+      { type: 'text', value: '5 gennaio · Velo d\'Astico – Tonezza del Cimone · 17 km, +840 m\nL\'ultima tappa e l\'unica vera salita, fino all\'altopiano di Tonezza. Per il rientro, la corriera parte da Tonezza alle 16:40 in direzione Arsiero, Piovene e Thiene.' },
+      { type: 'text', value: 'Le realtà del territorio\nLe realtà che incontreremo lungo il percorso sono in via di conferma: aggiorneremo questa pagina appena possibile.' }
+    ]
   },
   {
     id: 'cammino-2026',
