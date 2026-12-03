@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Route } from 'lucide-react';
 import type { Project } from '../types';
 import { getProjectKind, getProjectYear } from '../utils';
 
@@ -93,6 +93,13 @@ export const StatusBadge: React.FC<{ status: Project['status']; className?: stri
   </span>
 );
 
+// --- Route badge: highlights the named walking route a project follows ---
+export const RouteBadge: React.FC<{ route: string; className?: string }> = ({ route, className = '' }) => (
+  <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-vci-blue text-white text-xs font-bold ${className}`}>
+    <Route size={14} aria-hidden="true" /> Sul {route}
+  </span>
+);
+
 // --- Project Card ---
 export const ProjectCard: React.FC<{ project: Project }> = ({ project }) => (
   <Link
@@ -109,7 +116,10 @@ export const ProjectCard: React.FC<{ project: Project }> = ({ project }) => (
           decoding="async"
         />
       )}
-      <StatusBadge status={project.status} className="absolute top-4 left-4" />
+      <div className="absolute top-4 left-4 right-4 flex flex-wrap gap-2">
+        <StatusBadge status={project.status} />
+        {project.route && <RouteBadge route={project.route} />}
+      </div>
     </div>
     <div className="p-6 flex flex-col flex-grow">
       <p className="text-xs font-semibold uppercase tracking-[0.06em] text-vci-subtle">

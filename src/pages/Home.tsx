@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowRight, MapPin } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Container, Eyebrow, SectionTitle, StatusBadge } from '../components/Shared';
+import { Container, Eyebrow, RouteBadge, SectionTitle, StatusBadge } from '../components/Shared';
 import { btn, getProjectKind, getProjectYear } from '../utils';
 import { PROJECTS } from '../data/projects';
 import { ASSOCIATIONS } from '../data/associations';
@@ -194,7 +194,10 @@ export const Home: React.FC = () => {
                   </div>
                 )}
                 <div className="p-6">
-                  <StatusBadge status="future" />
+                  <div className="flex flex-wrap gap-2">
+                    <StatusBadge status="future" />
+                    {nextProject.route && <RouteBadge route={nextProject.route} />}
+                  </div>
                   <h3 className="font-display text-[26px] font-bold mt-3">{nextProject.title}</h3>
                   <p className="text-vci-muted mt-1.5 leading-relaxed">{nextProject.description}</p>
                   <span className="mt-4 inline-flex items-center gap-2 font-semibold text-vci-blue">

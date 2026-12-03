@@ -26,6 +26,7 @@ export interface Project {
   }[];
   partners?: string[];
   status: 'past' | 'future';
+  route?: string; // Named walking route the project follows, shown as a highlight
   googleFormUrl?: string; // If provided, "Partecipa" button is active
   content?: {
     type: 'text' | 'image';

@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ExternalLink, Footprints, HeartHandshake, Mail, Users } from 'lucide-react';
 import { SiInstagram } from '@icons-pack/react-simple-icons';
-import { PageHeader, Section, SectionTitle, StatusBadge } from '../components/Shared';
+import { PageHeader, RouteBadge, Section, SectionTitle, StatusBadge } from '../components/Shared';
 import { btn, getProjectKind, getProjectYear } from '../utils';
 import { PROJECTS } from '../data/projects';
 
@@ -46,6 +46,7 @@ export const Participate: React.FC = () => {
             <div className="flex-[1_1_420px] p-7 md:p-10">
               <div className="flex flex-wrap items-center gap-3">
                 <StatusBadge status={project.status} />
+                {project.route && <RouteBadge route={project.route} />}
                 <span className="text-sm font-semibold text-vci-subtle uppercase tracking-[0.06em]">
                   {getProjectKind(project)} · {getProjectYear(project)}
                 </span>

@@ -1,7 +1,7 @@
 import React from 'react';
 import { useParams, Link, Navigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
-import { Container, StatusBadge } from '../components/Shared';
+import { Container, RouteBadge, StatusBadge } from '../components/Shared';
 import { btn, getProjectKind, getProjectYear } from '../utils';
 import { PROJECTS } from '../data/projects';
 import type { Project } from '../types';
@@ -112,6 +112,7 @@ export const ProjectDetail: React.FC = () => {
           <div className="rise flex-[1_1_560px] min-w-0">
             <div className="flex flex-wrap items-center gap-3">
               <StatusBadge status={project.status} />
+              {project.route && <RouteBadge route={project.route} />}
               <span className="text-sm font-semibold text-vci-subtle uppercase tracking-[0.06em]">
                 {getProjectKind(project)} · {getProjectYear(project)}
               </span>

@@ -103,9 +103,10 @@ export const PROJECTS: Project[] = [
   {
     id: 'cammino-invernale-2027',
     title: 'Cammino invernale 2027',
-    description: 'Dal 2 al 5 gennaio, da Montegalda a Tonezza del Cimone: quattro giorni a piedi passando per Vicenza e Marano Vicentino.',
-    fullDescription: 'Dal 2 al 5 gennaio 2027 camminiamo da Montegalda a Tonezza del Cimone, lungo il Bacchiglione, attraverso Vicenza e l\'Alto Vicentino, fino alla salita verso Tonezza. Ogni giornata comincia al mattino con la partenza a piedi e si chiude con l\'incontro con una realtà del territorio e una cena comunitaria. Dormiamo presso associazioni e parrocchie che ci accolgono lungo il percorso. Non è obbligatorio partecipare a tutti i giorni: puoi unirti anche solo ad alcune tappe.\n\nQuota indicativa: da 20 a 30 euro al giorno, da definire in base al numero di presenze. Iscrizioni aperte fino al 28 dicembre.',
+    description: 'Dal 2 al 5 gennaio percorriamo il Cammino Fogazzaro-Roi: quattro giorni a piedi da Montegalda a Tonezza del Cimone, passando per Vicenza e Marano Vicentino.',
+    fullDescription: 'Quest\'inverno camminiamo sul Cammino Fogazzaro-Roi, l\'itinerario di circa 84 km ideato dall\'Associazione Cammini Veneti che unisce Villa Fogazzaro-Roi a Montegalda al Villino dei Faggi a Tonezza, nel ricordo dello scrittore Antonio Fogazzaro e del pronipote Giuseppe Roi.\n\nDal 2 al 5 gennaio 2027 camminiamo da Montegalda a Tonezza del Cimone, lungo il Bacchiglione, attraverso Vicenza e l\'Alto Vicentino, fino alla salita verso Tonezza. Ogni giornata comincia al mattino con la partenza a piedi e si chiude con l\'incontro con una realtà del territorio e una cena comunitaria. Dormiamo presso associazioni e parrocchie che ci accolgono lungo il percorso. Non è obbligatorio partecipare a tutti i giorni: puoi unirti anche solo ad alcune tappe.\n\nQuota indicativa: da 20 a 30 euro al giorno, da definire in base al numero di presenze. Iscrizioni aperte fino al 28 dicembre.',
     imageUrl: camminoWinterCover,
+    route: 'Cammino Fogazzaro-Roi',
     status: 'future',
     content: [
       { type: 'text', value: '2 gennaio · Montegalda – Vicenza · 21,6 km\nDal castello di Montegalda verso la città, seguendo il corso del Bacchiglione.' },
