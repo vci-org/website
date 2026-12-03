@@ -1,108 +1,105 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { PageHeader, Section } from '../components/Shared';
-import { CalendarDays, ExternalLink, Mail, MapPin } from 'lucide-react';
+import { ArrowRight, ExternalLink, Footprints, HeartHandshake, Mail, Users } from 'lucide-react';
 import { SiInstagram } from '@icons-pack/react-simple-icons';
+import { PageHeader, Section, SectionTitle, StatusBadge } from '../components/Shared';
+import { btn, getProjectKind, getProjectYear } from '../utils';
 import { PROJECTS } from '../data/projects';
 
+const WAYS = [
+  {
+    icon: Footprints,
+    title: 'Cammina con noi',
+    text: 'Unisciti a un cammino o a un Ecocamp, anche solo per alcune tappe.',
+  },
+  {
+    icon: Users,
+    title: 'Fai conoscere la tua realtà',
+    text: "Se la tua associazione è lungo il percorso, scrivici: ci piace fermarci, ascoltare e raccontare.",
+  },
+  {
+    icon: HeartHandshake,
+    title: 'Dai una mano',
+    text: "Logistica, foto, racconti, accoglienza: c'è spazio per chi vuole contribuire all'organizzazione.",
+  },
+];
+
 export const Participate: React.FC = () => {
-  const ecocamp2026 = PROJECTS.find(
-    project => project.id === 'ecocamp-trieste-2026' && project.status === 'future'
-  );
+  const upcoming = PROJECTS.filter(project => project.status === 'future');
 
   return (
     <>
       <PageHeader
-        title="Partecipa"
-        subtitle="Il cammino si fa insieme. Scegli come vuoi contribuire."
+        eyebrow="Partecipa"
+        title="Il cammino si fa insieme."
+        subtitle="Scegli come vuoi esserci: camminando, ospitandoci o aiutandoci a organizzare."
       />
 
-      <Section>
-        {ecocamp2026 && (
-          <article className="max-w-5xl mx-auto mb-12 overflow-hidden rounded-3xl bg-white shadow-xl border border-vci-yellow/20">
-            <div className="grid md:grid-cols-[0.95fr_1.05fr]">
-              <div className="relative min-h-[260px] md:min-h-full">
-                <img
-                  src={ecocamp2026.imageUrl}
-                  alt={ecocamp2026.title}
-                  className="absolute inset-0 h-full w-full object-cover"
-                  loading="eager"
-                  decoding="async"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-vci-darkBlue/50 to-transparent md:bg-gradient-to-r" />
+      <Section className="!pt-10">
+        {upcoming.map(project => (
+          <article key={project.id} className="reveal mb-12 overflow-hidden rounded-[32px] bg-white border border-vci-line flex flex-wrap">
+            {project.imageUrl && (
+              <div className="relative flex-[1_1_360px] min-h-[260px] overflow-hidden">
+                <img src={project.imageUrl} alt="" className="absolute inset-0 h-full w-full object-cover" loading="eager" decoding="async" />
               </div>
-
-              <div className="p-8 md:p-10">
-                <p className="text-xs font-bold uppercase tracking-widest text-vci-yellow mb-3">
-                  Iscrizioni aperte
-                </p>
-                <h2 className="text-3xl md:text-4xl font-serif font-bold text-vci-darkBlue mb-4">
-                  {ecocamp2026.title}
-                </h2>
-                <p className="text-gray-700 text-lg leading-relaxed mb-6">
-                  {ecocamp2026.description}
-                </p>
-
-                <div className="grid sm:grid-cols-2 gap-3 mb-8">
-                  <div className="flex items-center gap-3 rounded-2xl bg-vci-lightYellow/60 px-4 py-3 text-sm font-semibold text-vci-darkBlue">
-                    <CalendarDays size={18} className="text-vci-yellow shrink-0" />
-                    19-21 giugno
-                  </div>
-                  <div className="flex items-center gap-3 rounded-2xl bg-vci-blue/10 px-4 py-3 text-sm font-semibold text-vci-darkBlue">
-                    <MapPin size={18} className="text-vci-blue shrink-0" />
-                    Trieste, Villa Ara
-                  </div>
-                </div>
-
-                <div className="flex flex-col sm:flex-row gap-3">
-                  {ecocamp2026.googleFormUrl && (
-                    <a
-                      href={ecocamp2026.googleFormUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex justify-center items-center gap-2 bg-vci-yellow text-white font-bold py-4 px-6 rounded-xl hover:bg-vci-gold transition-colors shadow-md"
-                    >
-                      Iscriviti <ExternalLink size={18} />
-                    </a>
-                  )}
-                  <Link
-                    to={`/progetti/${ecocamp2026.id}`}
-                    className="inline-flex justify-center items-center gap-2 border-2 border-vci-darkBlue text-vci-darkBlue font-bold py-4 px-6 rounded-xl hover:bg-vci-darkBlue hover:text-white transition-colors"
-                  >
-                    Leggi il programma
-                  </Link>
-                </div>
+            )}
+            <div className="flex-[1_1_420px] p-7 md:p-10">
+              <div className="flex flex-wrap items-center gap-3">
+                <StatusBadge status={project.status} />
+                <span className="text-sm font-semibold text-vci-subtle uppercase tracking-[0.06em]">
+                  {getProjectKind(project)} · {getProjectYear(project)}
+                </span>
+              </div>
+              <h2 className="font-display font-bold text-[clamp(30px,4vw,44px)] leading-[1.05] mt-4">{project.title}</h2>
+              <p className="mt-4 text-lg leading-relaxed text-vci-muted">{project.description}</p>
+              <div className="mt-7 flex flex-wrap gap-3">
+                {project.googleFormUrl ? (
+                  <a href={project.googleFormUrl} target="_blank" rel="noopener noreferrer" className={btn.primary}>
+                    Iscriviti <ExternalLink size={18} aria-hidden="true" />
+                  </a>
+                ) : (
+                  <span className="inline-flex items-center rounded-full bg-vci-amberSoft px-5 py-3 font-semibold text-vci-amberText">
+                    Iscrizioni presto disponibili
+                  </span>
+                )}
+                <Link to={`/progetti/${project.id}`} className={btn.secondary}>
+                  Leggi il programma <ArrowRight size={18} aria-hidden="true" />
+                </Link>
               </div>
             </div>
           </article>
-        )}
+        ))}
 
-        {/* --- CONTACT LINKS --- */}
-        <div className="max-w-2xl mx-auto bg-white p-8 md:p-12 rounded-3xl shadow-xl text-center">
-          <h3 className="text-2xl font-serif font-bold mb-4">Contattaci per partecipare</h3>
-          <p className="text-gray-600 mb-8">
-            Scrivici un'email oppure contattaci in direct su Instagram. Ti risponderemo il prima possibile!
+        <SectionTitle eyebrow="Come partecipare" title="Tre modi per esserci." />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {WAYS.map(({ icon: Icon, title, text }) => (
+            <div key={title} className="reveal lift bg-white border border-vci-line rounded-[24px] p-7">
+              <span className="w-12 h-12 rounded-2xl bg-vci-amberSoft text-vci-amberText flex items-center justify-center">
+                <Icon size={24} aria-hidden="true" />
+              </span>
+              <h3 className="font-display font-bold text-2xl mt-5">{title}</h3>
+              <p className="mt-2 text-vci-muted leading-relaxed">{text}</p>
+            </div>
+          ))}
+        </div>
+      </Section>
+
+      <Section tone="white">
+        <div className="reveal max-w-3xl">
+          <h2 className="font-display font-bold text-[clamp(30px,4vw,48px)] leading-[1.05]">Contattaci</h2>
+          <p className="mt-4 text-lg text-vci-muted leading-relaxed">
+            Scrivici un'email oppure mandaci un messaggio su Instagram. Ti risponderemo il prima possibile.
           </p>
-
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <a
-              href="mailto:venetocomunitaitinerante@oltrevia.it"
-              className="flex justify-center items-center gap-2 bg-vci-yellow text-white font-bold py-4 px-8 rounded-xl hover:bg-vci-gold transition-colors shadow-md"
-            >
-              <Mail size={20} /> Invia una Email
+          <div className="mt-7 flex flex-wrap gap-3">
+            <a href="mailto:venetocomunitaitinerante@oltrevia.it" className={btn.primary}>
+              <Mail size={18} aria-hidden="true" /> Invia un'email
             </a>
-
-            <a
-              href="https://instagram.com/venetocomunitaitinerante"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex justify-center items-center gap-2 bg-gradient-to-tr from-yellow-400 via-pink-500 to-purple-600 text-white font-bold py-4 px-8 rounded-xl hover:opacity-90 transition-opacity shadow-md"
-            >
-              <SiInstagram size={20} /> Contattaci su Instagram
+            <a href="https://www.instagram.com/venetocomunitaitinerante/" target="_blank" rel="noopener noreferrer" className={btn.secondary}>
+              <SiInstagram size={18} aria-hidden="true" /> Scrivici su Instagram
             </a>
           </div>
         </div>
-      </Section >
+      </Section>
     </>
   );
 };

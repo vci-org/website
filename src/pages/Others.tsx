@@ -1,61 +1,60 @@
 import React from 'react';
+import { Mail, Plus } from 'lucide-react';
 import { PageHeader, Section } from '../components/Shared';
+import { btn } from '../utils';
 import { FAQ_ITEMS } from '../constants';
-import { ChevronDown } from 'lucide-react';
 
-
-// --- MEDIA PAGE ---
-export const Media: React.FC = () => (
-  <>
-    <PageHeader title="Media" subtitle="I nostri scatti migliori e risorse per la stampa." />
-    <Section>
-      <h2 className="text-2xl font-bold mb-6">Galleria</h2>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12">
-        {[...Array(8)].map((_, i) => (
-          <img key={i} src={`https://picsum.photos/400/300?random=${100 + i}`} className="rounded-xl w-full h-full object-cover hover:opacity-80 transition-opacity cursor-pointer" alt="Gallery" />
-        ))}
-      </div>
-      <div className="bg-vci-blue/10 p-8 rounded-2xl flex flex-col md:flex-row items-center justify-between">
-        <div>
-          <h3 className="text-xl font-bold text-vci-darkBlue">Press Kit</h3>
-          <p className="text-gray-600 text-sm">Scarica loghi, comunicati stampa e foto ufficiali.</p>
-        </div>
-        <button className="mt-4 md:mt-0 bg-white text-vci-darkBlue font-bold py-2 px-6 rounded-lg shadow-sm border border-vci-darkBlue/20 hover:bg-vci-darkBlue hover:text-white transition-colors">
-          Scarica .zip (12MB)
-        </button>
-      </div>
-    </Section>
-  </>
-);
-
-// --- INFO PAGE ---
 export const Info: React.FC = () => {
   const [openIndex, setOpenIndex] = React.useState<number | null>(0);
 
   return (
     <>
-      <PageHeader title="Info Pratiche" subtitle="Tutto quello che devi sapere." />
-      <Section className="max-w-3xl mx-auto">
-        <h2 className="text-2xl font-bold mb-8 text-center">Domande Frequenti (FAQ)</h2>
-        <div className="space-y-4">
-          {FAQ_ITEMS.map((item, index) => (
-            <div key={index} className="border border-gray-200 rounded-xl overflow-hidden">
-              <button
-                className="w-full flex justify-between items-center p-5 bg-white hover:bg-gray-50 text-left font-semibold text-gray-800 focus:outline-none"
-                onClick={() => setOpenIndex(openIndex === index ? null : index)}
-              >
-                {item.question}
-                <ChevronDown size={20} className={`transform transition-transform ${openIndex === index ? 'rotate-180' : ''}`} />
-              </button>
-              {openIndex === index && (
-                <div className="p-5 bg-gray-50 border-t border-gray-100 text-gray-600 text-sm leading-relaxed">
-                  {item.answer}
+      <PageHeader
+        eyebrow="Info pratiche"
+        title="Tutto quello che devi sapere."
+        subtitle="Le domande che ci fate più spesso. Se non trovi la risposta, scrivici."
+      />
+      <Section className="!pt-10">
+        <div className="max-w-3xl flex flex-col gap-3">
+          {FAQ_ITEMS.map((item, index) => {
+            const isOpen = openIndex === index;
+            return (
+              <div key={item.question} className="reveal bg-white border border-vci-line rounded-[22px] overflow-hidden">
+                <h2>
+                  <button
+                    type="button"
+                    id={`faq-q-${index}`}
+                    aria-expanded={isOpen}
+                    aria-controls={`faq-a-${index}`}
+                    onClick={() => setOpenIndex(isOpen ? null : index)}
+                    className="w-full flex items-center justify-between gap-4 p-5 md:p-6 text-left font-display text-lg md:text-xl font-bold hover:bg-vci-paper"
+                  >
+                    {item.question}
+                    <span className={`shrink-0 w-9 h-9 rounded-full flex items-center justify-center transition-[transform,background-color] duration-300 ${isOpen ? 'rotate-45 bg-vci-amber' : 'bg-vci-chip'}`}>
+                      <Plus size={18} aria-hidden="true" />
+                    </span>
+                  </button>
+                </h2>
+                <div
+                  id={`faq-a-${index}`}
+                  role="region"
+                  aria-labelledby={`faq-q-${index}`}
+                  className={`grid transition-[grid-template-rows,visibility] duration-300 ${isOpen ? 'grid-rows-[1fr] visible' : 'grid-rows-[0fr] invisible'}`}
+                >
+                  <div className="overflow-hidden">
+                    <p className="px-5 md:px-6 pb-6 text-vci-muted leading-relaxed text-[17px]">{item.answer}</p>
+                  </div>
                 </div>
-              )}
-            </div>
-          ))}
+              </div>
+            );
+          })}
         </div>
-
+        <div className="reveal mt-12 max-w-3xl flex flex-wrap items-center justify-between gap-4 bg-vci-amberSoft rounded-[24px] p-7">
+          <p className="font-display text-xl font-bold">Hai ancora dubbi?</p>
+          <a href="mailto:venetocomunitaitinerante@oltrevia.it" className={btn.dark}>
+            <Mail size={18} aria-hidden="true" /> Scrivici
+          </a>
+        </div>
       </Section>
     </>
   );

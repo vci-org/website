@@ -24,8 +24,8 @@ const ScrollToTop = () => {
 const RouteLoader: React.FC = () => (
   <div className="min-h-[40vh] flex items-center justify-center px-4">
     <div className="text-center">
-      <div className="w-10 h-10 mx-auto rounded-full border-4 border-vci-yellow/20 border-t-vci-yellow animate-spin" />
-      <p className="mt-4 text-sm font-semibold tracking-widest uppercase text-vci-yellow">Caricamento</p>
+      <div className="w-10 h-10 mx-auto rounded-full border-4 border-vci-amber/25 border-t-vci-amber animate-spin" aria-hidden="true" />
+      <p className="mt-4 text-sm font-semibold text-vci-subtle" role="status">Caricamento…</p>
     </div>
   </div>
 );

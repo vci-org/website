@@ -1,314 +1,325 @@
-import React, { useState, useMemo } from 'react';
-import { PageHeader, Section } from '../components/Shared';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ExternalLink, MapPin, Search, X } from 'lucide-react';
+import { Container, PageHeader } from '../components/Shared';
 import { ASSOCIATIONS } from '../data/associations';
+import { MAP_VIEWBOX, PROVINCES } from '../data/provincePaths';
 import type { Association } from '../types';
-import { MapPin, ExternalLink, Search, X, Leaf, Wheat, HeartHandshake, Palette, Users, Globe } from 'lucide-react';
-import { PARTNERS } from '../constants';
 
-const getCategoryIcon = (category: string) => {
-  const cat = (category || '').toLowerCase();
-  if (cat.includes('ambient') || cat.includes('natur')) return <Leaf size={20} className="text-vci-yellow" />;
-  if (cat.includes('agricol') || cat.includes('cibo')) return <Wheat size={20} className="text-amber-600" />;
-  if (cat.includes('social') || cat.includes('diritti')) return <HeartHandshake size={20} className="text-rose-500" />;
-  if (cat.includes('cultur') || cat.includes('creativit')) return <Palette size={20} className="text-purple-500" />;
-  if (cat.includes('econom') || cat.includes('politic')) return <Globe size={20} className="text-vci-blue" />;
-  return <Users size={20} className="text-vci-blue" />;
+const CATEGORIES: Record<string, { fg: string; bg: string }> = {
+  'Ambiente e Natura': { fg: '#2F6B45', bg: '#E4F1E8' },
+  'Agricoltura e Cibo': { fg: '#7A4E00', bg: '#FBEFD5' },
+  'Sociale e Diritti': { fg: '#A3213A', bg: '#FBE4E8' },
+  'Cultura e Creatività': { fg: '#5E3794', bg: '#EFE7F8' },
+  'Economia e Politica': { fg: '#0B4F7A', bg: '#E3EFF7' },
+};
+const FALLBACK_CATEGORY = { fg: '#4A524E', bg: '#F2EEE5' };
+const categoryStyle = (category: string) => CATEGORIES[category] ?? FALLBACK_CATEGORY;
+
+const TINTS = ['#E3EEF6', '#BCD7EA', '#8DBADB', '#4F93C4'];
+const tintFor = (count: number) => TINTS[count >= 12 ? 3 : count >= 8 ? 2 : count >= 4 ? 1 : 0];
+
+const provinceName = (code: string) => PROVINCES.find(p => p.code === code)?.name ?? '';
+
+// "Bassano del Grappa (VI)" -> { code: 'VI', town: 'Bassano del Grappa' }
+const parseLocation = (label: string) => {
+  const code = label.match(/\(([A-Z]{2})\)/)?.[1] ?? '';
+  const town = label.replace(/\([A-Z]{2}\)/, '').trim();
+  return { code, town };
 };
 
-import { PROVINCE_PATHS } from '../data/provincePaths';
+const placeLabel = (a: Association) => {
+  const { code, town } = parseLocation(a.locationLabel);
+  if (!code) return 'Località da completare';
+  return town ? `${town} (${code})` : `Provincia di ${provinceName(code)}`;
+};
 
-const VenetoMap: React.FC<{
-  selectedProvince: string | null;
-  onSelectProvince: (p: string | null) => void;
-  associations: Association[];
-}> = ({ selectedProvince, onSelectProvince, associations }) => {
+// "Instagram: https://… Facebook: https://…" -> [{ label, url }]
+const parseSocials = (socials: string) =>
+  Array.from(socials.matchAll(/([A-Za-z]+):\s*(https?:\/\/\S+)/g), m => ({ label: m[1], url: m[2] }));
 
-  const getAssocCount = (code: string) => {
-    return associations.filter(a => a.locationLabel.toLowerCase().includes(`(${code.toLowerCase()})`)).length;
-  };
+const parseWebsites = (website: string) =>
+  website
+    .split(/\s+|\\n/)
+    .map(url => url.trim())
+    .filter(Boolean)
+    .map(url => (url.startsWith('http') ? url : `https://${url}`));
 
-  // Map province codes to the keys in the PROVINCE_PATHS object
-  const codeToKey: Record<string, string> = {
-    'BL': 'Belluno',
-    'RO': 'Rovigo',
-    'TV': 'Treviso',
-    'VR': 'Verona',
-    'VI': 'Vicenza',
-    'PD': 'Padova',
-    'VE': 'Venezia'
-  };
+const displayUrl = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+
+const AssociationDialog: React.FC<{ association: Association; onClose: () => void }> = ({ association, onClose }) => {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const style = categoryStyle(association.category);
+  const websites = parseWebsites(association.website);
+  const socials = parseSocials(association.socials);
+
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = '';
+      previous?.focus();
+    };
+  }, [onClose]);
 
   return (
-    <div className="relative w-full max-w-4xl mx-auto aspect-square bg-[#f0f4f8] rounded-[3rem] border border-blue-200/30 overflow-hidden shadow-[0_32px_64px_-16px_rgba(0,0,0,0.1)] mb-16 px-4 py-8">
+    <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-6">
+      <div className="absolute inset-0 bg-vci-ink/50 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="associazione-titolo"
+        className="rise relative w-full sm:max-w-xl max-h-[90vh] overflow-y-auto bg-white rounded-t-[28px] sm:rounded-[28px] p-7 md:p-10 shadow-2xl"
+        style={{ animationDuration: '.45s' }}
+      >
+        <button
+          ref={closeRef}
+          type="button"
+          onClick={onClose}
+          aria-label="Chiudi"
+          className="absolute top-5 right-5 w-11 h-11 rounded-full bg-vci-chip flex items-center justify-center hover:bg-vci-line"
+        >
+          <X size={20} />
+        </button>
+        <span className="inline-flex items-center gap-2 text-xs font-semibold px-3 py-1 rounded-full" style={{ background: style.bg, color: style.fg }}>
+          <span className="w-1.5 h-1.5 rounded-full" style={{ background: style.fg }} aria-hidden="true" />
+          {association.category || 'Ambito non indicato'}
+        </span>
+        <h2 id="associazione-titolo" className="font-display font-bold text-3xl mt-3 pr-12 leading-tight">{association.name}</h2>
+        <p className="mt-2 flex items-center gap-2 text-vci-muted">
+          <MapPin size={16} aria-hidden="true" /> {placeLabel(association)}
+        </p>
+        <p className="mt-6 text-sm text-vci-subtle">
+          Incontrata durante l'edizione <strong className="text-vci-ink">{association.edition}</strong> del cammino.
+        </p>
 
-      <svg viewBox="0 0 3346 3385" className="w-full h-full drop-shadow-2xl">
-        <defs>
-          <filter id="realGlow" filterUnits="userSpaceOnUse" x="0" y="0" width="3346" height="3385">
-            <feGaussianBlur stdDeviation="20" result="blur" />
-            <feComposite in="SourceGraphic" in2="blur" operator="over" />
-          </filter>
-        </defs>
-
-        {/* Provinces */}
-        {PARTNERS.map(p => {
-          const pathKey = codeToKey[p.code];
-          const provData = PROVINCE_PATHS[pathKey];
-          const isSelected = selectedProvince === p.location.label;
-
-          if (!provData) return null;
-
-          return (
-            <path
-              key={p.id}
-              d={provData.d}
-              transform={provData.transform}
-              onClick={() => onSelectProvince(isSelected ? null : p.location.label)}
-              className={`cursor-pointer transition-all duration-500 stroke-blue-700/10 stroke-[2] outline-none ${isSelected ? 'fill-vci-yellow' : 'fill-white hover:fill-blue-50'
-                }`}
-              style={{
-                filter: isSelected ? 'url(#realGlow)' : 'none',
-                transitionTimingFunction: 'cubic-bezier(0.4, 0, 0.2, 1)'
-              }}
-            />
-          );
-        })}
-      </svg>
-
-      {/* Floating Labels Overlay */}
-      <div className="absolute inset-0 pointer-events-none">
-        {PARTNERS.map(p => {
-          const isSelected = selectedProvince === p.location.label;
-          const count = getAssocCount(p.code);
-
-          return (
-            <button
-              key={p.id}
-              onClick={() => onSelectProvince(isSelected ? null : p.location.label)}
-              className={`absolute transform -translate-x-1/2 -translate-y-1/2 pointer-events-auto transition-all duration-500 flex flex-col items-center group rounded-full outline-none focus:outline-none focus:ring-0
-                ${isSelected ? 'z-20 scale-110' : 'z-10 hover:scale-105'}
-              `}
-              style={{ left: `${p.location.x}%`, top: `${p.location.y}%`, WebkitTapHighlightColor: 'transparent' }}
-            >
-              {count > 0 && (
-                <span className={`px-2.5 py-1 rounded-full text-[10px] font-black mb-1.5 shadow-sm transition-colors border
-                  ${isSelected ? 'bg-vci-darkBlue text-white border-vci-darkBlue' : 'bg-white text-vci-yellow border-vci-yellow'}
-                `}>
-                  {count} {count === 1 ? 'REALTÀ' : 'REALTÀ'}
-                </span>
-              )}
-
-              <div className={`px-5 py-2.5 rounded-full font-bold text-sm shadow-xl backdrop-blur-md transition-all border
-                ${isSelected
-                  ? 'bg-vci-darkBlue text-white border-vci-darkBlue ring-8 ring-vci-yellow/20'
-                  : 'bg-white/90 text-vci-darkBlue border-white group-hover:bg-vci-yellow group-hover:text-white group-hover:border-vci-yellow'
-                }
-              `}>
-                {p.location.label}
+        {(websites.length > 0 || socials.length > 0) && (
+          <div className="mt-6 pt-6 border-t border-vci-line flex flex-col gap-2.5">
+            {websites.map(url => (
+              <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 font-semibold text-vci-blue break-all">
+                <ExternalLink size={16} className="shrink-0" aria-hidden="true" /> {displayUrl(url)}
+              </a>
+            ))}
+            {socials.length > 0 && (
+              <div className="flex flex-wrap gap-2 mt-1">
+                {socials.map(social => (
+                  <a key={social.url} href={social.url} target="_blank" rel="noopener noreferrer" className="px-4 py-2 rounded-full border border-vci-line2 text-sm font-semibold hover:bg-vci-chip">
+                    {social.label}
+                  </a>
+                ))}
               </div>
-            </button>
-          );
-        })}
+            )}
+          </div>
+        )}
+        <p className="text-xs text-vci-subtle mt-8">Non mostriamo email o numeri di telefono per motivi di privacy.</p>
       </div>
     </div>
   );
 };
 
-
 export const Partners: React.FC = () => {
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedAssoc, setSelectedAssoc] = useState<Association | null>(null);
-  const [selectedProvince, setSelectedProvince] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [province, setProvince] = useState<string | null>(null);
+  const [category, setCategory] = useState<string | null>(null);
+  const [selected, setSelected] = useState<Association | null>(null);
 
-  const filtered = useMemo(() => {
-    return ASSOCIATIONS.filter(a => {
-      const matchesSearch =
-        a.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        a.locationLabel.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        a.category.toLowerCase().includes(searchTerm.toLowerCase());
+  const matchesQuery = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return (a: Association) =>
+      !needle ||
+      `${a.name} ${a.locationLabel} ${provinceName(parseLocation(a.locationLabel).code)}`.toLowerCase().includes(needle);
+  }, [query]);
+  const matchesCategory = (a: Association) => !category || a.category === category;
+  const matchesProvince = (a: Association) => !province || parseLocation(a.locationLabel).code === province;
 
-      if (!selectedProvince) return matchesSearch;
-
-      const partner = PARTNERS.find(p => p.location.label === selectedProvince);
-      if (!partner) return matchesSearch;
-
-      const provinceCode = `(${partner.code})`;
-      const matchesProvince = a.locationLabel.includes(provinceCode);
-
-      return matchesSearch && matchesProvince;
+  const inScope = ASSOCIATIONS.filter(a => matchesQuery(a) && matchesProvince(a));
+  const list = inScope
+    .filter(matchesCategory)
+    .sort((a, b) => {
+      const missingA = parseLocation(a.locationLabel).code ? 0 : 1;
+      const missingB = parseLocation(b.locationLabel).code ? 0 : 1;
+      return missingA - missingB || a.name.localeCompare(b.name, 'it');
     });
-  }, [searchTerm, selectedProvince]);
 
-  const CATEGORY_ORDER = [
-    "Ambiente e Natura",
-    "Agricoltura e Cibo",
-    "Sociale e Diritti",
-    "Cultura e Creativit\u00e0",
-    "Economia e Politica"
-  ];
+  const provinceCounts = Object.fromEntries(
+    PROVINCES.map(p => [
+      p.code,
+      ASSOCIATIONS.filter(a => parseLocation(a.locationLabel).code === p.code && matchesCategory(a) && matchesQuery(a)).length,
+    ]),
+  );
 
-  const grouped = useMemo(() => {
-    const groups: Record<string, Association[]> = {};
-    filtered.forEach(assoc => {
-      const cat = assoc.category || 'Altro';
-      if (!groups[cat]) groups[cat] = [];
-      groups[cat].push(assoc);
-    });
-    return groups;
-  }, [filtered]);
+  const toggleProvince = (code: string) => setProvince(current => (current === code ? null : code));
+  const resetFilters = () => {
+    setProvince(null);
+    setCategory(null);
+    setQuery('');
+  };
+
+  const chips = [{ key: null as string | null, label: 'Tutti gli ambiti', dot: '#1A2420' }].concat(
+    Object.entries(CATEGORIES).map(([key, value]) => ({ key, label: key, dot: value.fg })),
+  );
 
   return (
     <>
-      <PageHeader
-        title="Rete Associativa"
-        subtitle="Le realtà con cui collaboriamo per rendere il Veneto più vivo."
-      />
+      <PageHeader eyebrow="Rete associativa" title="Le realtà che abbiamo incontrato camminando.">
+        <dl className="flex gap-8">
+          {[
+            [ASSOCIATIONS.length, 'realtà'],
+            [PROVINCES.length, 'province'],
+            [Object.keys(CATEGORIES).length, 'ambiti'],
+          ].map(([value, label]) => (
+            <div key={label} className="flex flex-col-reverse">
+              <dt className="text-sm text-vci-muted">{label}</dt>
+              <dd className="font-display font-bold text-[40px] leading-none">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </PageHeader>
 
-      <Section>
-        <VenetoMap
-          selectedProvince={selectedProvince}
-          onSelectProvince={setSelectedProvince}
-          associations={ASSOCIATIONS}
-        />
-
-        <div className="max-w-6xl mx-auto">
-          <div className="flex flex-col md:flex-row justify-between items-center mb-10 gap-4">
-            <div className="flex items-center gap-4">
-              <h2 className="text-3xl font-bold font-serif text-vci-darkBlue">
-                {selectedProvince ? `Associazioni a ${selectedProvince}` : 'Tutte le Associazioni'}
-              </h2>
-              {selectedProvince && (
-                <button
-                  onClick={() => setSelectedProvince(null)}
-                  className="text-vci-yellow text-sm font-bold border-b border-vci-yellow"
-                >
-                  Mostra tutte
+      <Container className="pt-8 md:pt-12 pb-20 md:pb-24 grid gap-10 items-start lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+        {/* --- MAP --- */}
+        <div className="w-full max-w-[560px] mx-auto lg:max-w-none lg:sticky lg:top-24">
+          <div className="rise bg-white border border-vci-line rounded-[32px] p-5 md:p-6" style={{ animationDelay: '.2s' }}>
+            <div className="flex items-center justify-between gap-3 mb-2 min-h-[40px]">
+              <p className="font-semibold">Scegli una provincia</p>
+              {province && (
+                <button type="button" onClick={() => setProvince(null)} className="px-4 py-2 rounded-full bg-vci-chip text-sm font-semibold hover:bg-vci-line">
+                  Tutto il Veneto
                 </button>
               )}
             </div>
-            <div className="relative w-full md:w-96">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
-              <input
-                type="text"
-                placeholder="Cerca per nome, località o categoria..."
-                className="w-full pl-12 pr-4 py-3 rounded-full border border-gray-200 focus:outline-none focus:border-vci-yellow focus:ring-1 focus:ring-vci-yellow transition-all"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-            </div>
-          </div>
-
-          {filtered.length === 0 ? (
-            <div className="text-center py-12 text-gray-500">
-              Nessuna associazione trovata per questa ricerca.
-            </div>
-          ) : (
-            <div className="space-y-16">
-              {CATEGORY_ORDER.map(category => {
-                const group = grouped[category];
-                if (!group || group.length === 0) return null;
-
+            <div className="relative w-full" style={{ aspectRatio: `${MAP_VIEWBOX.width} / ${MAP_VIEWBOX.height}` }}>
+              <svg viewBox={`0 0 ${MAP_VIEWBOX.width} ${MAP_VIEWBOX.height}`} className="absolute inset-0 w-full h-full" aria-hidden="true">
+                {PROVINCES.map(p => {
+                  const isSelected = province === p.code;
+                  const fill = isSelected ? '#F2A524' : province ? '#EEF1F3' : tintFor(provinceCounts[p.code]);
+                  return (
+                    <path
+                      key={p.code}
+                      d={p.d}
+                      fill={fill}
+                      stroke="#FFFFFF"
+                      strokeWidth={2}
+                      strokeLinejoin="round"
+                      className="cursor-pointer transition-[fill,opacity] duration-500 hover:opacity-80"
+                      onClick={() => toggleProvince(p.code)}
+                    />
+                  );
+                })}
+              </svg>
+              {PROVINCES.map(p => {
+                const isSelected = province === p.code;
+                const count = provinceCounts[p.code];
                 return (
-                  <div key={category} className="animate-in fade-in slide-in-from-bottom-4 duration-700">
-                    <div className="flex items-center gap-4 mb-8">
-                      <div className="bg-white p-2 rounded-xl shadow-sm border border-gray-100">
-                        {getCategoryIcon(category)}
-                      </div>
-                      <h3 className="text-2xl font-bold text-vci-darkBlue font-serif">
-                        {category}
-                        <span className="ml-3 text-sm font-sans font-medium text-gray-400 bg-gray-50 px-2 py-0.5 rounded-full border border-gray-100">
-                          {group.length}
-                        </span>
-                      </h3>
-                      <div className="h-px bg-gradient-to-r from-gray-200 to-transparent flex-grow"></div>
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                      {group.sort((a, b) => a.name.localeCompare(b.name)).map(assoc => (
-                        <div
-                          key={assoc.id}
-                          onClick={() => setSelectedAssoc(assoc)}
-                          className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 cursor-pointer hover:shadow-xl hover:border-vci-yellow/30 hover:-translate-y-1 transition-all flex flex-col h-full group"
-                        >
-                          <div className="flex items-start justify-between mb-4">
-                            <div className="w-10 h-10 bg-gray-50 rounded-full flex items-center justify-center shrink-0 border border-gray-100 shadow-sm group-hover:bg-vci-yellow/10 transition-colors">
-                              {getCategoryIcon(assoc.category)}
-                            </div>
-                          </div>
-                          <h4 className="text-xl font-bold text-gray-800 mb-2 leading-tight group-hover:text-vci-yellow transition-colors">{assoc.name}</h4>
-                          <p className="text-sm text-gray-500 flex items-center gap-1 mt-auto pt-4">
-                            <MapPin size={14} className="text-vci-blue" /> {assoc.locationLabel}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
+                  <button
+                    key={p.code}
+                    type="button"
+                    onClick={() => toggleProvince(p.code)}
+                    aria-pressed={isSelected}
+                    aria-label={`${p.name}: ${count} realtà`}
+                    className={`absolute -translate-x-1/2 -translate-y-1/2 inline-flex items-center gap-1 sm:gap-1.5 rounded-full pl-2 pr-1 py-1 sm:pl-3 sm:pr-1.5 sm:py-1.5 text-[11px] sm:text-[13px] font-semibold whitespace-nowrap shadow-[0_6px_18px_rgba(26,36,32,0.16)] transition-[transform,background-color,color] duration-300 hover:scale-105 ${
+                      isSelected ? 'bg-vci-ink text-white scale-105 z-10' : 'bg-white text-vci-ink'
+                    }`}
+                    style={{ left: `${(p.label.x / MAP_VIEWBOX.width) * 100}%`, top: `${(p.label.y / MAP_VIEWBOX.height) * 100}%` }}
+                  >
+                    {p.name}
+                    <span className={`min-w-[18px] h-[18px] sm:min-w-[22px] sm:h-[22px] px-1 sm:px-1.5 rounded-full inline-flex items-center justify-center text-[10px] sm:text-xs font-bold text-vci-ink ${isSelected ? 'bg-vci-amber' : 'bg-vci-chip'}`}>
+                      {count}
+                    </span>
+                  </button>
                 );
               })}
             </div>
-          )}
-        </div>
-      </Section>
-
-      {/* DETAIL MODAL */}
-      {selectedAssoc && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="bg-white rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl relative p-8 md:p-12">
-            <button
-              onClick={() => setSelectedAssoc(null)}
-              className="absolute top-6 right-6 p-2 bg-gray-100 rounded-full hover:bg-gray-200 transition-colors z-10"
-            >
-              <X size={24} className="text-gray-700" />
-            </button>
-
-            <div className="flex items-center gap-4 mb-6">
-              <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center shrink-0 border border-gray-100 shadow-sm">
-                {getCategoryIcon(selectedAssoc.category)}
-              </div>
-              <div>
-                <h2 className="text-3xl font-bold text-vci-darkBlue">{selectedAssoc.name}</h2>
-                <p className="text-gray-500 flex items-center gap-1 text-lg mt-1">
-                  <MapPin size={18} /> {selectedAssoc.locationLabel}
-                </p>
-              </div>
+            <div className="flex items-center gap-2.5 mt-3 text-[13px] text-vci-muted" aria-hidden="true">
+              <span>Meno realtà</span>
+              <span className="flex gap-0.5">
+                {TINTS.map(tint => <span key={tint} className="w-7 h-2.5 rounded-sm" style={{ background: tint }} />)}
+              </span>
+              <span>Più realtà</span>
             </div>
-
-            <div className="my-8">
-              <h4 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-2">Categoria</h4>
-              <p className="text-lg text-gray-800 font-medium">
-                {selectedAssoc.category || 'Non specificata'}
-              </p>
-            </div>
-
-            <div className="my-8">
-              <h4 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-2">Edizione VCI in cui ci siamo incontrati</h4>
-              <p className="text-lg text-gray-800 font-medium">
-                Edizione {selectedAssoc.edition}
-              </p>
-            </div>
-
-            {(selectedAssoc.website || selectedAssoc.socials) && (
-              <div className="mt-8 pt-8 border-t border-gray-100">
-                <h3 className="text-xl font-bold text-vci-yellow mb-4">Contatti & Info</h3>
-                <div className="space-y-4">
-                  {selectedAssoc.website && (
-                    <a href={selectedAssoc.website.startsWith('http') ? selectedAssoc.website : `https://${selectedAssoc.website}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-vci-blue font-bold hover:underline break-all">
-                      <ExternalLink size={20} className="shrink-0" /> {selectedAssoc.website}
-                    </a>
-                  )}
-                  {selectedAssoc.socials && (
-                    <div className="text-gray-600 bg-gray-50 p-4 rounded-xl mt-4">
-                      <p className="text-sm break-words whitespace-pre-wrap">{selectedAssoc.socials}</p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-
-            <p className="text-xs text-center text-gray-400 mt-12 mb-0">
-              * Non mostriamo email o numeri di telefono per motivi di privacy.
-            </p>
           </div>
         </div>
-      )}
+
+        {/* --- FILTERS + LIST --- */}
+        <div className="min-w-0">
+          <label htmlFor="cerca-realta" className="block text-sm font-semibold mb-2">Cerca per nome o località</label>
+          <div className="relative">
+            <Search size={20} className="absolute left-[18px] top-1/2 -translate-y-1/2 text-vci-subtle" aria-hidden="true" />
+            <input
+              id="cerca-realta"
+              type="search"
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              placeholder="Es. Vicenza, Banca Etica, orti…"
+              className="w-full rounded-full border border-vci-line2 bg-white pl-12 pr-5 py-3.5 text-base focus:outline-none focus:border-vci-blue focus:ring-2 focus:ring-vci-blue/20"
+            />
+          </div>
+          <div role="group" aria-label="Filtra per ambito" className="flex flex-wrap gap-2 mt-4">
+            {chips.map(chip => {
+              const isOn = category === chip.key;
+              const count = chip.key ? inScope.filter(a => a.category === chip.key).length : inScope.length;
+              return (
+                <button
+                  key={chip.label}
+                  type="button"
+                  onClick={() => setCategory(chip.key)}
+                  aria-pressed={isOn}
+                  className={`inline-flex items-center gap-2 min-h-[40px] px-3.5 py-2 rounded-full border text-sm font-semibold transition-colors ${
+                    isOn ? 'bg-vci-ink text-white border-vci-ink' : 'bg-white text-vci-ink border-vci-line2 hover:bg-vci-chip'
+                  }`}
+                >
+                  <span className="w-2 h-2 rounded-full" style={{ background: isOn ? '#FFFFFF' : chip.dot }} aria-hidden="true" />
+                  {chip.label}
+                  <span className="opacity-70">{count}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex items-baseline justify-between gap-3 mt-8 mb-4">
+            <h2 className="font-display font-bold text-3xl">{province ? `Provincia di ${provinceName(province)}` : 'Tutto il Veneto'}</h2>
+            <p className="text-vci-muted text-[15px] shrink-0" aria-live="polite">{list.length} realtà</p>
+          </div>
+
+          {list.length === 0 ? (
+            <div className="bg-white border border-dashed border-vci-line2 rounded-[24px] p-10 text-center text-vci-muted">
+              Nessuna realtà corrisponde a questi filtri.{' '}
+              <button type="button" onClick={resetFilters} className="font-semibold text-vci-blue underline">Azzera i filtri</button>
+            </div>
+          ) : (
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-3.5">
+              {list.map(association => {
+                const style = categoryStyle(association.category);
+                const hasPlace = Boolean(parseLocation(association.locationLabel).code);
+                return (
+                  <li key={association.id}>
+                    <button
+                      type="button"
+                      onClick={() => setSelected(association)}
+                      className="lift rise w-full h-full text-left bg-white border border-vci-line rounded-[22px] p-5 flex flex-col gap-2.5"
+                      style={{ animationDuration: '.6s' }}
+                    >
+                      <span className="self-start inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full" style={{ background: style.bg, color: style.fg }}>
+                        <span className="w-1.5 h-1.5 rounded-full" style={{ background: style.fg }} aria-hidden="true" />
+                        {association.category || 'Ambito non indicato'}
+                      </span>
+                      <span className="font-display text-[19px] font-bold leading-tight">{association.name}</span>
+                      <span className={`mt-auto flex items-center gap-1.5 text-sm ${hasPlace ? 'text-vci-muted' : 'text-[#A3213A]'}`}>
+                        <MapPin size={14} aria-hidden="true" /> {placeLabel(association)}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      </Container>
+
+      {selected && <AssociationDialog association={selected} onClose={() => setSelected(null)} />}
     </>
   );
 };

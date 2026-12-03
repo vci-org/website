@@ -1,20 +1,4 @@
 
-export interface Team {
-  id: string;
-  name: string;
-  type: 'Settimanale' | 'Mensile' | 'Annuale' | 'Dinamico';
-  description: string;
-  role: string;
-}
-
-export interface MapPoint {
-  id: string;
-  name: string;
-  code: string; // e.g., "VI", "VR"
-  location: { x: number; y: number; label: string }; // Coordinates for the SVG map
-}
-
-
 export interface NavItem {
   label: string;
   path: string;

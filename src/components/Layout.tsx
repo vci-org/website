@@ -1,185 +1,164 @@
-import React, { useState } from 'react';
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { Menu, X, Mail, MapPin } from 'lucide-react';
 import { SiInstagram } from '@icons-pack/react-simple-icons';
 import { NAV_ITEMS } from '../constants';
+import { Container } from './Shared';
+import { btn } from '../utils';
 import LogoMain from '../assets/VCI LOGO.png';
-import LogoBlu from '../assets/vci BLU.png';
 
-interface LayoutProps {
-  children: React.ReactNode;
-}
+const NAV_LINKS = NAV_ITEMS.filter(item => item.path !== '/' && item.path !== '/partecipa');
+
+const Brand: React.FC = () => (
+  <Link to="/" className="flex items-center gap-3 text-vci-ink" aria-label="Veneto Comunità Itinerante, home">
+    <img src={LogoMain} alt="" className="h-10 w-auto" loading="eager" decoding="async" />
+    <span className="font-display font-bold text-[17px] leading-[1.1]">
+      Veneto Comunità
+      <br />
+      <span className="font-medium text-vci-subtle">Itinerante</span>
+    </span>
+  </Link>
+);
 
 const Header: React.FC = () => {
-  const [isOpen, setIsOpen] = useState(false);
-  const location = useLocation();
-  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  // The menu belongs to the page it was opened on, so it closes by itself on navigation.
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const isOpen = openOn === pathname;
+  const close = () => setOpenOn(null);
 
-  const handleNav = (path: string) => {
-    setIsOpen(false);
-    navigate(path);
-  };
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen]);
+
+  const linkClass = ({ isActive }: { isActive: boolean }) =>
+    `text-[15px] font-medium pb-0.5 border-b-2 transition-colors ${
+      isActive ? 'border-vci-amber text-vci-ink' : 'border-transparent text-vci-ink/80 hover:text-vci-ink'
+    }`;
 
   return (
-    <header className="sticky top-0 z-50 bg-vci-beige/95 backdrop-blur-sm shadow-sm border-b border-vci-yellow/10">
-      <div className="container mx-auto px-4 py-3 flex items-center justify-between">
-        {/* Logo */}
-        <div
-          onClick={() => handleNav('/')}
-          className="flex items-center space-x-3 cursor-pointer group"
-        >
-          <img
-            src={LogoMain}
-            alt="VCI Logo"
-            className="h-12 w-auto group-hover:scale-105 transition-transform duration-300"
-            loading="eager"
-            decoding="async"
-          />
-          <div className="flex flex-col border-l border-vci-yellow/20 pl-3">
-            <span className="font-bold text-vci-yellow text-lg leading-tight tracking-tight">Veneto Comunità</span>
-            <span className="font-light text-vci-yellow text-sm leading-tight tracking-widest uppercase">Itinerante</span>
-          </div>
-        </div>
+    <header className="sticky top-0 z-50 bg-vci-paper/85 backdrop-blur-md border-b border-vci-line">
+      <Container className="flex items-center justify-between gap-6 h-[72px]">
+        <Brand />
 
-        {/* Desktop Nav */}
-        <nav className="hidden xl:flex items-center space-x-6">
-          {NAV_ITEMS.filter(item => item.path !== '/partecipa').map((item) => (
-            <NavLink
-              key={item.path}
-              to={item.path}
-              className={({ isActive }) =>
-                `text-sm font-medium transition-colors duration-200 ${isActive
-                  ? 'text-vci-yellow font-bold border-b-2 border-vci-yellow'
-                  : 'text-gray-600 hover:text-vci-yellow'
-                }`
-              }
-            >
+        <nav aria-label="Principale" className="hidden lg:flex items-center gap-7">
+          {NAV_LINKS.map(item => (
+            <NavLink key={item.path} to={item.path} className={linkClass}>
               {item.label}
             </NavLink>
           ))}
-
-          <button
-            onClick={() => handleNav('/partecipa')}
-            className="group relative inline-flex items-center justify-center px-6 py-2.5 font-bold text-white transition-all duration-300 bg-vci-yellow rounded-full hover:bg-vci-gold shadow-lg hover:shadow-vci-yellow/30 hover:-translate-y-0.5"
-          >
-            <span className="relative">Partecipa</span>
-            <div className="absolute inset-0 rounded-full bg-white/20 scale-0 group-hover:scale-100 transition-transform duration-500 origin-center"></div>
-          </button>
         </nav>
 
-        {/* Mobile Toggle */}
-        <button
-          className="xl:hidden p-2 text-vci-green"
-          onClick={() => setIsOpen(!isOpen)}
-          aria-label="Menu"
-        >
-          {isOpen ? <X size={28} /> : <Menu size={28} />}
-        </button>
-      </div>
-
-      {/* Mobile Menu Overlay */}
-      {isOpen && (
-        <div className="absolute top-full left-0 w-full bg-vci-beige shadow-xl border-t border-gray-100 flex flex-col p-4 space-y-4 xl:hidden animate-fade-in-down">
-          {NAV_ITEMS.filter(item => item.path !== '/partecipa').map((item) => (
-            <button
-              key={item.path}
-              onClick={() => handleNav(item.path)}
-              className={`text-left text-lg py-2 px-2 rounded-lg ${location.pathname === item.path
-                ? 'bg-vci-yellow/10 text-vci-yellow font-bold'
-                : 'text-gray-700 hover:bg-gray-100'
-                }`}
-            >
-              {item.label}
-            </button>
-          ))}
+        <div className="flex items-center gap-3">
+          <Link to="/partecipa" className={`${btn.dark} !min-h-[44px] !px-5 !py-2.5 text-[15px] hidden sm:inline-flex`}>
+            Partecipa
+          </Link>
           <button
-            onClick={() => handleNav('/partecipa')}
-            className="w-full bg-vci-yellow text-white py-4 rounded-2xl font-bold text-lg shadow-xl active:scale-95 transition-transform"
+            type="button"
+            className="lg:hidden w-11 h-11 rounded-full border border-vci-line2 bg-white flex items-center justify-center"
+            onClick={() => setOpenOn(isOpen ? null : pathname)}
+            aria-expanded={isOpen}
+            aria-controls="menu-mobile"
+            aria-label={isOpen ? 'Chiudi menu' : 'Apri menu'}
           >
-            Partecipa Ora
+            {isOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
+      </Container>
+
+      {isOpen && (
+        <nav
+          id="menu-mobile"
+          aria-label="Menu mobile"
+          className="lg:hidden absolute top-full inset-x-0 bg-vci-paper border-b border-vci-line shadow-xl"
+        >
+          <Container className="py-4 flex flex-col gap-1">
+            {NAV_ITEMS.filter(item => item.path !== '/partecipa').map(item => (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                end={item.path === '/'}
+                className={({ isActive }) =>
+                  `font-display text-2xl font-bold py-3 px-3 rounded-2xl ${
+                    isActive ? 'bg-vci-amberSoft text-vci-amberText' : 'text-vci-ink hover:bg-vci-chip'
+                  }`
+                }
+              >
+                {item.label}
+              </NavLink>
+            ))}
+            <Link to="/partecipa" className={`${btn.primary} mt-3 w-full`}>
+              Partecipa
+            </Link>
+          </Container>
+        </nav>
       )}
     </header>
   );
 };
 
-const Footer: React.FC = () => {
-  return (
-    <footer className="bg-vci-yellow text-vci-darkBlue pt-16 pb-8">
-      <div className="container mx-auto px-4 grid grid-cols-1 md:grid-cols-4 gap-12">
-
-        {/* Brand */}
-        <div className="space-y-4">
-          <img
-            src={LogoBlu}
-            alt="VCI Logo Blue"
-            className="h-16 w-auto brightness-0 invert opacity-20 absolute pointer-events-none"
-            loading="lazy"
-            decoding="async"
-          />
-          <h3 className="font-serif text-3xl font-bold relative z-10">VCI</h3>
-          <p className="text-vci-darkBlue/80 text-sm leading-relaxed font-medium relative z-10">
-            Camminiamo per conoscere, incontrare, unire persone e territori. Unisciti al movimento che rallenta per andare lontano.
+const Footer: React.FC = () => (
+  <footer className="border-t border-vci-line pt-14 pb-10 bg-vci-paper">
+    <Container>
+      <div className="flex flex-wrap justify-between gap-10">
+        <div className="flex-[1_1_280px] max-w-[360px]">
+          <Brand />
+          <p className="mt-4 text-vci-muted leading-relaxed text-[15px]">
+            Camminiamo per conoscere, incontrare, unire persone e territori. Il movimento che rallenta per andare lontano.
           </p>
         </div>
-
-        {/* Links */}
-        <div>
-          <h4 className="font-bold text-lg mb-4 text-vci-blue">Esplora</h4>
-          <ul className="space-y-2 text-sm text-vci-darkBlue/70">
-            <li><NavLink to="/chi-siamo" className="hover:text-vci-darkBlue hover:underline">Chi Siamo</NavLink></li>
-            <li><NavLink to="/progetti" className="hover:text-vci-darkBlue hover:underline">Progetti</NavLink></li>
-            <li><NavLink to="/associazioni" className="hover:text-vci-darkBlue hover:underline">Rete Associativa</NavLink></li>
-          </ul>
-        </div>
-
-        {/* Legal / Practical */}
-        <div>
-          <h4 className="font-bold text-lg mb-4 text-vci-blue">Info</h4>
-          <ul className="space-y-2 text-sm text-gray-200">
-            <li><NavLink to="/info" className="hover:text-white hover:underline">FAQ</NavLink></li>
-            <li><NavLink to="/partecipa" className="hover:text-white hover:underline">Diventa Volontario</NavLink></li>
-            <li><span className="opacity-50">Privacy Policy</span></li>
-          </ul>
-        </div>
-
-        {/* Contacts */}
-        <div>
-          <h4 className="font-bold text-lg mb-4 text-vci-blue">Contatti</h4>
-          <div className="space-y-3 text-sm text-gray-200">
-            <p className="flex items-center gap-2"><MapPin size={16} /> Veneto, Italia</p>
-            <p className="flex items-center gap-2"><Mail size={16} /> venetocomunitaitinerante@oltrevia.it</p>
-            <div className="flex gap-4 mt-4">
-              <a
-                href="https://www.instagram.com/venetocomunitaitinerante/"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Instagram Veneto Comunità Itinerante"
-                className="p-2 bg-white/10 rounded-full hover:bg-white/20 transition-colors"
-              >
-                <SiInstagram size={20} />
-              </a>
-            </div>
+        <div className="flex flex-wrap gap-x-14 gap-y-8 text-[15px]">
+          <div className="flex flex-col gap-2.5">
+            <span className="font-semibold">Esplora</span>
+            <Link to="/chi-siamo" className="text-vci-muted hover:text-vci-ink">Chi siamo</Link>
+            <Link to="/progetti" className="text-vci-muted hover:text-vci-ink">Progetti</Link>
+            <Link to="/associazioni" className="text-vci-muted hover:text-vci-ink">Rete associativa</Link>
+            <Link to="/diario" className="text-vci-muted hover:text-vci-ink">Diario itinerante</Link>
+          </div>
+          <div className="flex flex-col gap-2.5">
+            <span className="font-semibold">Info</span>
+            <Link to="/info" className="text-vci-muted hover:text-vci-ink">Domande frequenti</Link>
+            <Link to="/partecipa" className="text-vci-muted hover:text-vci-ink">Partecipa</Link>
+          </div>
+          <div className="flex flex-col gap-2.5">
+            <span className="font-semibold">Contatti</span>
+            <span className="flex items-center gap-2 text-vci-muted"><MapPin size={16} aria-hidden="true" /> Veneto, Italia</span>
+            <a href="mailto:venetocomunitaitinerante@oltrevia.it" className="flex items-center gap-2 text-vci-muted hover:text-vci-ink break-all">
+              <Mail size={16} aria-hidden="true" className="shrink-0" /> venetocomunitaitinerante@oltrevia.it
+            </a>
+            <a
+              href="https://www.instagram.com/venetocomunitaitinerante/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 text-vci-muted hover:text-vci-ink"
+            >
+              <SiInstagram size={16} aria-hidden="true" /> Instagram
+            </a>
           </div>
         </div>
       </div>
+      <p className="mt-12 text-[13px] text-vci-subtle">
+        © {new Date().getFullYear()} Veneto Comunità Itinerante · Un progetto di Oltrevia
+      </p>
+    </Container>
+  </footer>
+);
 
-      <div className="container mx-auto px-4 mt-12 pt-8 border-t border-vci-darkBlue/10 text-center text-xs text-vci-darkBlue/50">
-        © {new Date().getFullYear()} Veneto Comunità Itinerante - Tutti i diritti riservati.
-      </div>
-    </footer>
-  );
-};
-
-export const Layout: React.FC<LayoutProps> = ({ children }) => {
-  return (
-    <div className="min-h-screen flex flex-col font-sans relative">
-      <Header />
-      <main className="flex-grow">
-        {children}
-      </main>
-      <Footer />
-    </div>
-  );
-};
+export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div className="min-h-screen flex flex-col font-sans overflow-x-clip">
+    <a
+      href="#contenuto"
+      className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:bg-vci-ink focus:text-white focus:px-4 focus:py-2 focus:rounded-full"
+    >
+      Vai al contenuto
+    </a>
+    <Header />
+    <main id="contenuto" className="flex-grow">
+      {children}
+    </main>
+    <Footer />
+  </div>
+);

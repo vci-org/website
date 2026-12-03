@@ -1,166 +1,89 @@
 import React from 'react';
 import { useParams, Link, Navigate } from 'react-router-dom';
-import { PageHeader, Section } from '../components/Shared';
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
+import { Container, StatusBadge } from '../components/Shared';
+import { btn, getProjectKind, getProjectYear } from '../utils';
 import { PROJECTS } from '../data/projects';
-import { ArrowLeft, Camera, ChevronLeft, ChevronRight, ExternalLink, HeartHandshake, Leaf, Mountain, Sprout, Sun } from 'lucide-react';
 import type { Project } from '../types';
 
 type ProjectGallery = NonNullable<Project['gallery']>;
 
-const textSectionStyles = [
-  {
-    icon: Sprout,
-    eyebrow: 'Origine',
-    shell: 'bg-white border-vci-yellow/20',
-    iconWrap: 'bg-vci-yellow/10 text-vci-yellow',
-    eyebrowText: 'text-vci-yellow',
-    titleText: 'text-vci-darkBlue',
-    accent: 'bg-vci-yellow'
-  },
-  {
-    icon: Leaf,
-    eyebrow: 'Azione',
-    shell: 'bg-vci-blue/10 border-vci-blue/15',
-    iconWrap: 'bg-white text-vci-blue',
-    eyebrowText: 'text-vci-blue',
-    titleText: 'text-vci-darkBlue',
-    accent: 'bg-vci-blue'
-  },
-  {
-    icon: Mountain,
-    eyebrow: 'Scoperta',
-    shell: 'bg-vci-lightYellow/50 border-vci-yellow/20',
-    iconWrap: 'bg-white text-vci-gold',
-    eyebrowText: 'text-vci-gold',
-    titleText: 'text-vci-darkBlue',
-    accent: 'bg-vci-gold'
-  },
-  {
-    icon: Sun,
-    eyebrow: 'Cammino',
-    shell: 'bg-white border-vci-blue/20',
-    iconWrap: 'bg-vci-blue/10 text-vci-blue',
-    eyebrowText: 'text-vci-blue',
-    titleText: 'text-vci-darkBlue',
-    accent: 'bg-vci-blue'
-  },
-  {
-    icon: HeartHandshake,
-    eyebrow: 'Comunità',
-    shell: 'bg-vci-yellow/10 border-vci-yellow/25',
-    iconWrap: 'bg-white text-vci-yellow',
-    eyebrowText: 'text-vci-yellow',
-    titleText: 'text-vci-darkBlue',
-    accent: 'bg-vci-yellow'
-  }
-];
-
-const ProjectTextSection: React.FC<{ value: string; index: number }> = ({ value, index }) => {
-  const [maybeTitle, ...bodyParts] = value.split('\n');
-  const hasTitle = bodyParts.length > 0;
-  const style = textSectionStyles[index % textSectionStyles.length];
-  const Icon = style.icon;
-  const body = hasTitle ? bodyParts.join('\n') : value;
-
-  if (!hasTitle) {
-    return (
-      <div className="bg-white border border-gray-100 rounded-3xl p-8 md:p-10 shadow-sm">
-        <p className="text-lg md:text-xl text-gray-700 leading-relaxed font-light">
-          {body}
-        </p>
-      </div>
-    );
-  }
-
-  return (
-    <article className={`relative overflow-hidden rounded-3xl border p-7 md:p-10 shadow-sm ${style.shell}`}>
-      <div className={`absolute left-0 top-8 h-20 w-1.5 rounded-r-full ${style.accent}`} aria-hidden="true" />
-      <div className="grid gap-6 md:grid-cols-[auto_1fr] md:items-start">
-        <div className={`w-14 h-14 rounded-2xl flex items-center justify-center shadow-sm ${style.iconWrap}`}>
-          <Icon size={28} />
-        </div>
-        <div>
-          <p className={`text-xs font-bold uppercase tracking-widest mb-3 ${style.eyebrowText}`}>
-            {style.eyebrow}
-          </p>
-          <h3 className={`text-2xl md:text-3xl font-serif font-bold leading-tight mb-5 ${style.titleText}`}>
-            {maybeTitle}
-          </h3>
-          <p className="text-gray-700 text-lg leading-relaxed font-light whitespace-pre-line">
-            {body}
-          </p>
-        </div>
-      </div>
-    </article>
-  );
+// A text block whose first line is a title ("5 settembre · Bassano – San Nazario · 11,2 km")
+// becomes a timeline step; the parts after the heading become small chips.
+const parseStep = (value: string) => {
+  const [firstLine, ...rest] = value.split('\n');
+  if (rest.length === 0) return null;
+  const parts = firstLine.split(' · ').map(part => part.trim());
+  if (parts.length === 1) return { eyebrow: '', heading: parts[0], chips: [] as string[], body: rest.join('\n') };
+  return { eyebrow: parts[0], heading: parts[1], chips: parts.slice(2), body: rest.join('\n') };
 };
+
+const Timeline: React.FC<{ items: string[] }> = ({ items }) => (
+  <ol>
+    {items.map((value, index) => {
+      const step = parseStep(value);
+      if (!step) return null;
+      const isLast = index === items.length - 1;
+      return (
+        <li key={value} className="reveal flex gap-5">
+          <div className="flex flex-col items-center w-11 shrink-0">
+            <span
+              className={`reveal-pop font-display w-11 h-11 rounded-full flex items-center justify-center font-bold ${
+                isLast ? 'bg-vci-blueTint' : 'bg-vci-amberSoft'
+              }`}
+              aria-hidden="true"
+            >
+              {index + 1}
+            </span>
+            {!isLast && <span className="reveal-line flex-1 w-0.5 my-1.5 bg-gradient-to-b from-vci-amber to-vci-line" aria-hidden="true" />}
+          </div>
+          <div className="flex-1 min-w-0 pb-9">
+            {step.eyebrow && (
+              <p className="mt-2.5 text-[13px] font-semibold uppercase tracking-[0.06em] text-vci-amberText">{step.eyebrow}</p>
+            )}
+            <h3 className={`font-display text-2xl font-bold ${step.eyebrow ? 'mt-1' : 'mt-2'}`}>{step.heading}</h3>
+            {step.chips.length > 0 && (
+              <div className="flex flex-wrap gap-2 mt-2.5">
+                {step.chips.map(chip => (
+                  <span key={chip} className="px-3 py-1 rounded-full bg-vci-chip text-sm font-semibold">{chip}</span>
+                ))}
+              </div>
+            )}
+            <p className="mt-2.5 text-vci-muted text-[17px] leading-relaxed whitespace-pre-line">{step.body}</p>
+          </div>
+        </li>
+      );
+    })}
+  </ol>
+);
 
 const PhotoCarousel: React.FC<{ title: string; photos: ProjectGallery }> = ({ title, photos }) => {
   const scrollRef = React.useRef<HTMLDivElement>(null);
-
-  const scroll = (direction: 'left' | 'right') => {
-    scrollRef.current?.scrollBy({
-      left: direction === 'left' ? -360 : 360,
-      behavior: 'smooth'
-    });
-  };
+  const scroll = (direction: -1 | 1) =>
+    scrollRef.current?.scrollBy({ left: direction * (scrollRef.current.clientWidth * 0.8), behavior: 'smooth' });
 
   return (
-    <section className="mt-16">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6">
-        <div>
-          <div className="flex items-center gap-2 text-vci-yellow font-bold uppercase tracking-widest text-xs mb-3">
-            <Camera size={16} />
-            Gallery
+    <section aria-labelledby="galleria" className="bg-white border-y border-vci-line py-16 md:py-20">
+      <Container>
+        <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
+          <h2 id="galleria" className="font-display font-bold text-4xl">Galleria</h2>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => scroll(-1)} aria-label="Foto precedenti" className="w-11 h-11 rounded-full border border-vci-line2 bg-white flex items-center justify-center hover:bg-vci-chip">
+              <ChevronLeft size={20} />
+            </button>
+            <button type="button" onClick={() => scroll(1)} aria-label="Foto successive" className="w-11 h-11 rounded-full border border-vci-line2 bg-white flex items-center justify-center hover:bg-vci-chip">
+              <ChevronRight size={20} />
+            </button>
           </div>
-          <h2 className="text-3xl font-serif font-bold text-vci-darkBlue">Momenti da {title}</h2>
         </div>
-
-        <div className="hidden md:flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => scroll('left')}
-            className="w-11 h-11 rounded-full bg-white border border-gray-100 shadow-sm flex items-center justify-center text-vci-yellow hover:bg-vci-beige transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vci-yellow"
-            aria-label="Foto precedente"
-          >
-            <ChevronLeft size={22} />
-          </button>
-          <button
-            type="button"
-            onClick={() => scroll('right')}
-            className="w-11 h-11 rounded-full bg-white border border-gray-100 shadow-sm flex items-center justify-center text-vci-yellow hover:bg-vci-beige transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vci-yellow"
-            aria-label="Foto successiva"
-          >
-            <ChevronRight size={22} />
-          </button>
+        <div ref={scrollRef} className="scrollbar-none flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2" tabIndex={0} aria-label={`Foto di ${title}`}>
+          {photos.map(photo => (
+            <figure key={photo.src} className="lift snap-start shrink-0 w-[82%] sm:w-[420px] rounded-[20px] overflow-hidden bg-vci-chip">
+              <img src={photo.src} alt={photo.alt} className="lift-img h-[300px] md:h-[380px] w-full object-cover" loading="lazy" decoding="async" />
+            </figure>
+          ))}
         </div>
-      </div>
-
-      <div
-        ref={scrollRef}
-        className="flex gap-5 overflow-x-auto overscroll-x-contain scroll-smooth snap-x snap-mandatory pb-6 vci-gallery-scrollbar"
-      >
-        {photos.map((photo) => (
-          <figure
-            key={photo.src}
-            className="snap-start shrink-0 w-[82vw] sm:w-[420px] md:w-[520px] overflow-hidden rounded-3xl bg-white shadow-lg border border-gray-100"
-          >
-            <img
-              src={photo.src}
-              alt={photo.alt}
-              className="h-[360px] md:h-[430px] w-full object-cover"
-              loading="lazy"
-              decoding="async"
-            />
-          </figure>
-        ))}
-      </div>
-
-      <div className="md:hidden flex items-center justify-center gap-2 mt-1 text-gray-400">
-        <ChevronLeft size={16} />
-        <span className="text-[10px] font-bold uppercase tracking-widest">Scorri le foto</span>
-        <ChevronRight size={16} />
-      </div>
+      </Container>
     </section>
   );
 };
@@ -173,116 +96,111 @@ export const ProjectDetail: React.FC = () => {
     return <Navigate to="/progetti" replace />;
   }
 
+  const textItems = project.content?.filter(item => item.type === 'text').map(item => item.value) ?? [];
+  const steps = textItems.filter(value => parseStep(value));
+  const plainTexts = textItems.filter(value => !parseStep(value));
+  const images = project.content?.filter(item => item.type === 'image') ?? [];
+  const nextProject = PROJECTS.find(p => p.status === 'future' && p.id !== project.id);
+
   return (
-    <div className="bg-vci-beige min-h-screen pb-20">
-      <PageHeader 
-        title={project.title} 
-        subtitle={project.description}
-        bgImage={project.imageUrl}
-      />
-
-      <Section>
-        <div className="max-w-4xl mx-auto">
-          {/* Back Button */}
-          <Link 
-            to="/progetti" 
-            className="inline-flex items-center gap-2 text-vci-blue font-bold mb-8 hover:translate-x-[-4px] transition-transform"
-          >
-            <ArrowLeft size={20} /> Torna ai Progetti
-          </Link>
-
-          {/* Intro Section */}
-          <div className="bg-white rounded-3xl p-8 md:p-12 shadow-xl mb-12 border border-gray-100">
-            <h2 className="text-3xl font-serif font-bold text-vci-darkBlue mb-6">Di cosa si tratta</h2>
-            <p className="text-xl text-gray-700 leading-relaxed whitespace-pre-line mb-8">
-              {project.fullDescription || project.description}
-            </p>
-
-            {/* Participation Button Logic */}
-            {project.status === 'future' && (
-              <div className="mt-8 p-6 bg-vci-yellow/10 rounded-2xl border border-vci-yellow/20 flex flex-col sm:flex-row items-center justify-between gap-6">
-                <div>
-                  <h3 className="text-lg font-bold text-vci-yellow mb-1">Vuoi unirti a noi?</h3>
-                  <p className="text-gray-600 text-sm">Partecipa attivamente a questa iniziativa.</p>
-                </div>
-                {project.googleFormUrl ? (
-                  <a 
-                    href={project.googleFormUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full sm:w-auto flex items-center justify-center gap-2 bg-vci-yellow text-white font-bold py-4 px-8 rounded-xl hover:bg-vci-gold transition-all shadow-lg hover:shadow-vci-yellow/20"
-                  >
-                    Partecipa Ora <ExternalLink size={18} />
-                  </a>
-                ) : (
-                  <span className="w-full sm:w-auto flex items-center justify-center gap-2 bg-gray-200 text-gray-500 font-bold py-4 px-8 rounded-xl cursor-not-allowed">
-                    Presto disponibile
-                  </span>
-                )}
-              </div>
-            )}
+    <>
+      <Container className="pt-8 md:pt-10">
+        <Link to="/progetti" className="inline-flex items-center gap-2 text-[15px] font-medium text-vci-muted hover:text-vci-ink">
+          <ArrowLeft size={18} aria-hidden="true" /> Tutti i progetti
+        </Link>
+        <div className="flex flex-wrap items-end justify-between gap-6 mt-6">
+          <div className="rise flex-[1_1_560px] min-w-0">
+            <div className="flex flex-wrap items-center gap-3">
+              <StatusBadge status={project.status} />
+              <span className="text-sm font-semibold text-vci-subtle uppercase tracking-[0.06em]">
+                {getProjectKind(project)} · {getProjectYear(project)}
+              </span>
+            </div>
+            <h1 className="font-display font-bold text-[clamp(40px,6vw,76px)] leading-[0.98] mt-4">{project.title}</h1>
           </div>
-
-          {/* Structured Content Sections */}
-          <div className="space-y-16">
-            {project.content?.map((item, index) => (
-              <div key={index} className="animate-fade-in">
-                {item.type === 'text' ? (
-                  <ProjectTextSection value={item.value} index={index} />
-                ) : (
-                  <div className="rounded-3xl overflow-hidden shadow-2xl">
-                    <img 
-                      src={item.value} 
-                      alt={`${project.title} gallery ${index}`} 
-                      className="w-full h-auto object-cover max-h-[600px]"
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  </div>
-                )}
-              </div>
-            ))}
+          <p className="rise flex-[1_1_340px] max-w-[460px] text-lg leading-relaxed text-vci-muted" style={{ animationDelay: '.15s' }}>
+            {project.description}
+          </p>
+        </div>
+        {project.imageUrl && (
+          <div className="rise mt-10 rounded-[32px] overflow-hidden" style={{ animationDelay: '.25s' }}>
+            <img src={project.imageUrl} alt="" className="zoom-in w-full h-[clamp(260px,42vw,540px)] object-cover" loading="eager" decoding="async" fetchPriority="high" />
           </div>
+        )}
+      </Container>
 
-          {project.gallery && project.gallery.length > 0 && (
-            <PhotoCarousel title={project.title} photos={project.gallery} />
+      <Container className="py-16 md:py-20 flex flex-wrap gap-14 items-start">
+        <div className="flex-[999_1_600px] min-w-0">
+          <h2 className="font-display font-bold text-4xl mb-5">Di cosa si tratta</h2>
+          <p className="text-lg md:text-xl leading-relaxed text-vci-ink/90 whitespace-pre-line">
+            {project.fullDescription || project.description}
+          </p>
+          {plainTexts.map(text => (
+            <p key={text} className="mt-6 text-lg leading-relaxed text-vci-muted whitespace-pre-line">{text}</p>
+          ))}
+
+          {steps.length > 0 && (
+            <div className="mt-14">
+              <h2 className="font-display font-bold text-4xl mb-8">{getProjectKind(project) === 'Cammino' ? 'Tappa per tappa' : 'Il racconto'}</h2>
+              <Timeline items={steps} />
+            </div>
           )}
 
-          {/* Partners Section (if any) */}
+          {images.map(item => (
+            <img key={item.value} src={item.value} alt="" className="reveal mt-10 rounded-[24px] w-full max-h-[600px] object-cover" loading="lazy" decoding="async" />
+          ))}
+        </div>
+
+        <aside className="flex-[1_1_320px] min-w-0 flex flex-col gap-4 lg:sticky lg:top-24">
+          {project.status === 'future' ? (
+            <div className="reveal bg-vci-ink text-white rounded-[24px] p-7">
+              <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-vci-amber">Partecipa</p>
+              <p className="font-display text-2xl font-bold mt-2">Vuoi unirti a noi?</p>
+              <p className="mt-2 text-[#C9CFCB] leading-relaxed">Iscriviti per ricevere tutte le informazioni pratiche su ritrovo, materiale e programma.</p>
+              {project.googleFormUrl ? (
+                <a href={project.googleFormUrl} target="_blank" rel="noopener noreferrer" className={`${btn.primary} mt-5 w-full`}>
+                  Iscriviti <ExternalLink size={18} aria-hidden="true" />
+                </a>
+              ) : (
+                <span className="mt-5 w-full inline-flex justify-center rounded-full border border-white/25 px-6 py-3 font-semibold text-white/80">
+                  Iscrizioni presto disponibili
+                </span>
+              )}
+              <a href="mailto:venetocomunitaitinerante@oltrevia.it" className="mt-3 block text-center text-sm font-semibold text-white/80 hover:text-white">
+                Hai domande? Scrivici
+              </a>
+            </div>
+          ) : nextProject ? (
+            <Link to={`/progetti/${nextProject.id}`} className="lift reveal block bg-vci-blue text-white rounded-[24px] p-7">
+              <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-vci-blueTint">Prossimo appuntamento</p>
+              <p className="font-display text-2xl font-bold mt-2">{nextProject.title}</p>
+              <p className="mt-2 text-[#DCEBF5] leading-relaxed">{nextProject.description}</p>
+              <span className={`${btn.primary} mt-5`}>Scopri di più <ArrowRight size={18} aria-hidden="true" /></span>
+            </Link>
+          ) : null}
+
           {project.partners && project.partners.length > 0 && (
-            <div className="mt-20 pt-12 border-t border-gray-200">
-              <h3 className="text-2xl font-bold text-vci-yellow mb-8">Partner del Progetto</h3>
-              <div className="flex flex-wrap gap-4">
+            <div className="reveal bg-white border border-vci-line rounded-[24px] p-7">
+              <p className="font-semibold mb-3">Partner del progetto</p>
+              <div className="flex flex-wrap gap-2 text-sm">
                 {project.partners.map(partner => (
-                  <span 
-                    key={partner} 
-                    className="px-6 py-2 bg-white border border-gray-200 text-gray-700 rounded-full text-sm font-bold shadow-sm"
-                  >
-                    {partner}
-                  </span>
+                  <span key={partner} className="px-3 py-1.5 rounded-full bg-vci-chip">{partner}</span>
                 ))}
               </div>
             </div>
           )}
-        </div>
-      </Section>
 
-      <style dangerouslySetInnerHTML={{ __html: `
-        .vci-gallery-scrollbar::-webkit-scrollbar {
-          height: 6px;
-        }
-        .vci-gallery-scrollbar::-webkit-scrollbar-track {
-          background: #FEF3C7;
-          border-radius: 10px;
-        }
-        .vci-gallery-scrollbar::-webkit-scrollbar-thumb {
-          background: #F59E0B;
-          border-radius: 10px;
-        }
-        .vci-gallery-scrollbar::-webkit-scrollbar-thumb:hover {
-          background: #D97706;
-        }
-      `}} />
-    </div>
+          <Link to="/associazioni" className="reveal bg-white border border-vci-line rounded-[24px] p-7 group">
+            <p className="font-semibold">La rete associativa</p>
+            <p className="mt-1.5 text-vci-muted leading-relaxed">Scopri sulla mappa tutte le realtà incontrate nei nostri cammini.</p>
+            <span className="mt-3 inline-flex items-center gap-2 font-semibold text-vci-blue">
+              Apri la mappa <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" aria-hidden="true" />
+            </span>
+          </Link>
+        </aside>
+      </Container>
+
+      {project.gallery && project.gallery.length > 0 && <PhotoCarousel title={project.title} photos={project.gallery} />}
+    </>
   );
 };
